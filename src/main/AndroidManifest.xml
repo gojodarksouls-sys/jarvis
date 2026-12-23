@@ -14,5 +14,11 @@
             </intent-filter>
         </activity>
         <service android:name=".MainActivity$Bolinha" />
+        <service android:name=".MainActivity$Print" android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
