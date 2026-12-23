@@ -1,0 +1,25 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - run: |
+          mv src/main/res/drawable/Screenshot* src/main/res/drawable/jarvis.jpg
+          sed -i 's|android:label="Jarvis"|android:label="Jarvis" android:icon="@drawable/jarvis"|' src/main/AndroidManifest.xml
+          J=src/main/java/com/jarvis/MainActivity.java
+          sed -i 's|bola = new View(this);|android.widget.ImageView foto = new android.widget.ImageView(this); foto.setImageResource(R.drawable.jarvis); foto.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP); foto.setClipToOutline(true); foto.setOutlineProvider(new ViewOutlineProvider() { public void getOutline(View v, Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); } }); bola = foto;|' $J
+          sed -i 's|} else if (ordem.contains("youtube")) {|} else if (ordem.contains("conversar")) { resposta = "Vamos conversar"; site = "https://claude.ai/artifact/Xp9hWE6oyRz8SZHsfysA2r"; &|' $J
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-apk
+          path: build/outputs/apk/debug/*.apk
