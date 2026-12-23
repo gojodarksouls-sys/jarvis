@@ -48,6 +48,16 @@ public class MainActivity extends Activity {
         String site = null;
         if (ordem.contains("horas")) {
             resposta = "Agora são " + new SimpleDateFormat("HH:mm").format(new Date());
+        } else if (ordem.contains("lanterna") && !ordem.startsWith("desenh")) {
+            boolean ligar = !ordem.matches(".*(deslig|apag).*");
+            try {
+                android.hardware.camera2.CameraManager cm =
+                    (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE);
+                cm.setTorchMode(cm.getCameraIdList()[0], ligar);
+                resposta = ligar ? "Lanterna ligada" : "Lanterna desligada";
+            } catch (Exception e) {
+                resposta = "Não consegui mexer na lanterna";
+            }
         } else if (ordem.contains("youtube")) {
             resposta = "Abrindo o YouTube";
             site = "https://www.youtube.com";
