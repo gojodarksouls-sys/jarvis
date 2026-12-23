@@ -14,11 +14,5 @@
             </intent-filter>
         </activity>
         <service android:name=".MainActivity$Bolinha" />
-    
-    
-            
-                
-        
-        
     </application>
 </manifest>
