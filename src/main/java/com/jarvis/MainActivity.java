@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
                 RecognizerIntent.EXTRA_RESULTS).get(0).toLowerCase();
         String resposta = "Você disse: " + ordem;
         String site = null;
+        int espera = 5000;
         if (ordem.contains("horas")) {
             resposta = "Agora são " + new SimpleDateFormat("HH:mm").format(new Date());
         } else if (ordem.contains("lanterna") && !ordem.startsWith("desenh")) {
@@ -58,13 +59,22 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 resposta = "Não consegui mexer na lanterna";
             }
+        } else if (ordem.matches(".*(print|captura).*") && !ordem.startsWith("desenh")) {
+            if (Print.ativo == null) {
+                resposta = "Ative o Jarvis na acessibilidade";
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            } else {
+                resposta = "";
+                espera = 0;
+                Print.ativo.tirar();
+            }
         } else if (ordem.contains("youtube")) {
             resposta = "Abrindo o YouTube";
             site = "https://www.youtube.com";
         }
         voz.speak(resposta, TextToSpeech.QUEUE_FLUSH, null, "r");
         if (site != null) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(site)));
-        new Handler(Looper.getMainLooper()).postDelayed(this::finish, 5000);
+        new Handler(Looper.getMainLooper()).postDelayed(this::finish, espera);
     }
 
     @Override
@@ -87,8 +97,40 @@ public class MainActivity extends Activity {
         }
     }
 
+    public static class Print extends android.accessibilityservice.AccessibilityService {
+        static Print ativo;
+
+        @Override
+        protected void onServiceConnected() { ativo = this; }
+
+        @Override
+        public void onAccessibilityEvent(android.view.accessibility.AccessibilityEvent e) { }
+
+        @Override
+        public void onInterrupt() { }
+
+        @Override
+        public void onDestroy() {
+            ativo = null;
+            super.onDestroy();
+        }
+
+        void tirar() {
+            final Handler h = new Handler(Looper.getMainLooper());
+            h.postDelayed(() -> {
+                if (Bolinha.bola != null) Bolinha.bola.setVisibility(View.INVISIBLE);
+                h.postDelayed(() -> {
+                    performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT);
+                    h.postDelayed(() -> {
+                        if (Bolinha.bola != null) Bolinha.bola.setVisibility(View.VISIBLE);
+                    }, 1000);
+                }, 500);
+            }, 1500);
+        }
+    }
+
     public static class Bolinha extends Service {
-        View bola;
+        static View bola;
         float inicioX, inicioY;
         boolean arrastou;
 
