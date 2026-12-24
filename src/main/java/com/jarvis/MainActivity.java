@@ -59,12 +59,15 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 resposta = "Não consegui mexer na lanterna";
             }
+        } else if (ordem.matches(".*\\b(tv|televisão|televisao)\\b.*") && !ordem.startsWith("desenh")) {
+            resposta = "Abrindo controle da TV";
+            int tecla = ordem.contains("deslig") ? 223 : ordem.contains("lig") ? 224 : 0;
+            startActivity(new Intent(this, TV.class).putExtra("tecla", tecla));
         } else if (ordem.contains("youtube")) {
             resposta = "Abrindo o YouTube";
             site = "https://www.youtube.com";
         }
-        if (!resposta.startsWith("Abrindo"))
-            voz.speak(resposta, TextToSpeech.QUEUE_FLUSH, null, "r");
+        if (!resposta.startsWith("Abrindo")) voz.speak(resposta, TextToSpeech.QUEUE_FLUSH, null, "r");
         if (site != null) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(site)));
         new Handler(Looper.getMainLooper()).postDelayed(this::finish, 5000);
     }
