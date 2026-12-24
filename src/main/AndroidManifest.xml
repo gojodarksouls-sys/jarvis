@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
@@ -14,5 +15,6 @@
             </intent-filter>
         </activity>
         <service android:name=".MainActivity$Bolinha" />
+        <activity android:name=".TV" />
     </application>
 </manifest>
