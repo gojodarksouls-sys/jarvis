@@ -45,6 +45,10 @@ public class MainActivity extends Activity {
         String ordem = dados.getStringArrayListExtra(
                 RecognizerIntent.EXTRA_RESULTS).get(0).toLowerCase();
         ordem = ordem.replaceAll("ti(k|c|que) ?to(k|c|que)", "tiktok");
+        if (conversando || ordem.contains("conversar")) {
+            conversa(ordem);
+            return;
+        }
         String resposta = "Você disse: " + ordem;
         String site = null;
         if (ordem.contains("horas")) {
@@ -70,6 +74,98 @@ public class MainActivity extends Activity {
         if (!resposta.startsWith("Abrindo")) voz.speak(resposta, TextToSpeech.QUEUE_FLUSH, null, "r");
         if (site != null) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(site)));
         new Handler(Looper.getMainLooper()).postDelayed(this::finish, 5000);
+    }
+
+    boolean conversando = false;
+    final org.json.JSONArray historico = new org.json.JSONArray();
+
+    void conversa(String fala) {
+        String chave = getSharedPreferences("ia", 0).getString("chave", "");
+        if (chave.isEmpty()) {
+            pedirChave();
+        } else if (!conversando) {
+            conversando = true;
+            falarEOuvir("Pode falar");
+        } else if (fala.matches(".*\\b(tchau|parar|encerrar|sair)\\b.*")) {
+            voz.speak("Até mais", TextToSpeech.QUEUE_FLUSH, null, "r");
+            new Handler(Looper.getMainLooper()).postDelayed(this::finish, 2500);
+        } else {
+            new Thread(() -> {
+                String r;
+                try {
+                    r = perguntar(chave, fala);
+                } catch (Exception e) {
+                    r = null;
+                    String erro = e.getMessage();
+                    runOnUiThread(() -> {
+                        android.widget.Toast.makeText(this, "Erro na IA: " + erro,
+                                android.widget.Toast.LENGTH_LONG).show();
+                        if (erro != null && erro.matches("(400|401|403).*"))
+                            getSharedPreferences("ia", 0).edit().remove("chave").apply();
+                        finish();
+                    });
+                }
+                final String resposta = r;
+                if (resposta != null) runOnUiThread(() -> falarEOuvir(resposta));
+            }).start();
+        }
+    }
+
+    void falarEOuvir(String texto) {
+        voz.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+            public void onStart(String id) { }
+            public void onError(String id) { runOnUiThread(() -> finish()); }
+            public void onDone(String id) {
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
+                    startActivityForResult(i, 1);
+                });
+            }
+        });
+        voz.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "c");
+    }
+
+    org.json.JSONObject parte(String texto) throws Exception {
+        return new org.json.JSONObject().put("parts", new org.json.JSONArray()
+                .put(new org.json.JSONObject().put("text", texto)));
+    }
+
+    String perguntar(String chave, String fala) throws Exception {
+        historico.put(parte(fala).put("role", "user"));
+        org.json.JSONObject corpo = new org.json.JSONObject()
+                .put("system_instruction", parte("Você é o Jarvis. Responda em português do Brasil, em no máximo três frases, sem formatação."))
+                .put("contents", historico);
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent").openConnection();
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(30000);
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setRequestProperty("x-goog-api-key", chave);
+        c.getOutputStream().write(corpo.toString().getBytes("UTF-8"));
+        int status = c.getResponseCode();
+        if (status != 200) throw new Exception(status + " do Google");
+        String json = new Scanner(c.getInputStream(), "UTF-8").useDelimiter("\\A").next();
+        String r = new org.json.JSONObject(json).getJSONArray("candidates").getJSONObject(0)
+                .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text");
+        historico.put(parte(r).put("role", "model"));
+        return r;
+    }
+
+    void pedirChave() {
+        android.widget.EditText campo = new android.widget.EditText(this);
+        campo.setHint("Cole a chave aqui");
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Chave do Gemini")
+                .setView(campo)
+                .setPositiveButton("Salvar", (d, w) -> getSharedPreferences("ia", 0).edit()
+                        .putString("chave", campo.getText().toString().trim()).apply())
+                .setOnDismissListener(d -> finish())
+                .show();
     }
 
     @Override
