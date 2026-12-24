@@ -51,7 +51,25 @@ public class MainActivity extends Activity {
         }
         String resposta = "Você disse: " + ordem;
         String site = null;
-        if (ordem.contains("horas")) {
+        if (ordem.matches("(pesquisar|pesquisa|pesquise|procurar|procura|procure) .+")) {
+            String busca = ordem.replaceFirst("^\\S+ (por )?", "");
+            resposta = "Abrindo a pesquisa";
+            site = "https://www.google.com/search?q=" + Uri.encode(busca);
+        } else if (ordem.matches("(tocar|toca|toque) .+")) {
+            String musica = ordem.replaceFirst("^\\S+ ", "");
+            resposta = "Abrindo a música";
+            site = "https://www.youtube.com/results?search_query=" + Uri.encode(musica);
+        } else if (ordem.contains("volume")) {
+            android.media.AudioManager som =
+                    (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            boolean menos = ordem.matches(".*(abaix|baix|diminu|menos).*");
+            for (int n = 0; n < 3; n++)
+                som.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                        menos ? android.media.AudioManager.ADJUST_LOWER
+                                : android.media.AudioManager.ADJUST_RAISE,
+                        android.media.AudioManager.FLAG_SHOW_UI);
+            resposta = menos ? "Volume mais baixo" : "Volume mais alto";
+        } else if (ordem.contains("horas")) {
             resposta = "Agora são " + new SimpleDateFormat("HH:mm").format(new Date());
         } else if (ordem.contains("lanterna") && !ordem.startsWith("desenh")) {
             boolean ligar = !ordem.matches(".*(deslig|apag).*");
@@ -230,6 +248,15 @@ public class MainActivity extends Activity {
                 } else if (e.getAction() == MotionEvent.ACTION_UP && !arrastou) {
                     Intent i = new Intent(this, MainActivity.class);
                     i.putExtra("ouvir", true);
+                    android.animation.ObjectAnimator pulso = android.animation.ObjectAnimator
+                            .ofPropertyValuesHolder(v,
+                                    android.animation.PropertyValuesHolder.ofFloat("scaleX", 1f, 0.7f),
+                                    android.animation.PropertyValuesHolder.ofFloat("scaleY", 1f, 0.7f),
+                                    android.animation.PropertyValuesHolder.ofFloat("alpha", 1f, 0.6f));
+                    pulso.setDuration(500);
+                    pulso.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                    pulso.setRepeatCount(11);
+                    pulso.start();
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                             | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(i);
