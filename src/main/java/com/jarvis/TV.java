@@ -225,7 +225,7 @@ public class TV extends Activity {
                     if (in.available() > 0 && leVarint(in) == 8) v = leVarint(in);
                     envia(s, bloco(9, num(1, v)));
                 } else if (campo == 40) {
-                    envia(s, bloco(10, junta(num(1, codigoTecla), num(2, 3))));
+                    envia(s, bloco(10, junta(num(1, 26), num(2, 3))));
                     Thread.sleep(700);
                     diga("Comando enviado");
                     return;
