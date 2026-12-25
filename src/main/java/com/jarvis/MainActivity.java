@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
             conversa(ordem);
             return;
         }
-        String resposta = "Você disse: " + ordem;
+        String resposta = "Não entendi";
         String site = null;
         if (ordem.matches("(pesquisar|pesquisa|pesquise|procurar|procura|procure) .+")) {
             String busca = ordem.replaceFirst("^\\S+ (por )?", "");
